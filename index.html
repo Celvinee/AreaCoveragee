@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Peta Distrik Palu</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+html,body{
+    margin:0;
+    padding:0;
+    height:100%;
+    font-family:Arial, sans-serif;
+}
+
+#map{
+    width:100%;
+    height:100vh;
+}
+
+.legend{
+    background:white;
+    padding:10px;
+    border-radius:8px;
+    box-shadow:0 0 10px rgba(0,0,0,.3);
+    line-height:25px;
+}
+
+.legend i{
+    width:18px;
+    height:18px;
+    float:left;
+    margin-right:8px;
+    opacity:0.8;
+}
+
+.title{
+    position:absolute;
+    top:10px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:999;
+    background:white;
+    padding:10px 20px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,.2);
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="title">
+    PETA DISTRIK PALU
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// ====================================================
+// INISIALISASI MAP
+// ====================================================
+
+const map = L.map('map').setView([-0.89,119.87],9);
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{
+    attribution:'© OpenStreetMap'
+}).addTo(map);
+
+
+// ====================================================
+// DISTRIK
+// ====================================================
+
+const distrikMap = {
+
+    // DISTRIK 1 (MERAH)
+    "Banawa":"Distrik 1",
+    "BanawaSelatan":"Distrik 1",
+    "BanawaTengah":"Distrik 1",
+    "PaluBarat":"Distrik 1",
+    "Tatanga":"Distrik 1",
+    "Ulujadi":"Distrik 1",
+
+    // DISTRIK 2 (KUNING)
+    "Dolo":"Distrik 2",
+    "DoloBarat":"Distrik 2",
+    "DoloSelatan":"Distrik 2",
+    "Gumbasa":"Distrik 2",
+    "Kulawi":"Distrik 2",
+    "KulawiSelatan":"Distrik 2",
+    "Marawola":"Distrik 2",
+    "MarawolaBarat":"Distrik 2",
+    "Tanambulava":"Distrik 2",
+    "Kinovaro":"Distrik 2",
+
+    // DISTRIK 3 (HIJAU)
+    "LoreBarat":"Distrik 3",
+    "LorePeore":"Distrik 3",
+    "LoreSelatan":"Distrik 3",
+    "LoreTengah":"Distrik 3",
+    "LoreUtara":"Distrik 3",
+    "Palolo":"Distrik 3",
+    "PaluTimur":"Distrik 3",
+    "SigiBiromaru":"Distrik 3",
+    "PaluSelatan":"Distrik 3",
+
+    // DISTRIK 4 (BIRU)
+    "Labuan":"Distrik 4",
+    "Mantikulore":"Distrik 4",
+    "PaluUtara":"Distrik 4",
+    "Tanantovea":"Distrik 4",
+    "Tawaeli":"Distrik 4"
+};
+
+
+// ====================================================
+// WARNA DISTRIK
+// ====================================================
+
+function getColor(distrik){
+
+    switch(distrik){
+
+        case "Distrik 1":
+            return "#ff0000";
+
+        case "Distrik 2":
+            return "#ffff00";
+
+        case "Distrik 3":
+            return "#00aa00";
+
+        case "Distrik 4":
+            return "#0066ff";
+
+        default:
+            return "#d9d9d9";
+    }
+}
+
+
+// ====================================================
+// LOAD GADM
+// ====================================================
+
+fetch('gadm41_IDN_3.json')
+
+.then(response => response.json())
+
+.then(data => {
+
+    const filteredFeatures = data.features.filter(feature => {
+
+        const nama =
+        feature.properties.NAME_3;
+
+        return distrikMap[nama];
+    });
+
+    const geoLayer = L.geoJSON(filteredFeatures, {
+
+        style: function(feature){
+
+            const nama =
+            feature.properties.NAME_3;
+
+            const distrik =
+            distrikMap[nama];
+
+            return {
+                fillColor:getColor(distrik),
+                color:'#000',
+                weight:1,
+                fillOpacity:0.65
+            };
+        },
+
+        onEachFeature:function(feature,layer){
+
+            const nama =
+            feature.properties.NAME_3;
+
+            const distrik =
+            distrikMap[nama];
+
+            layer.bindPopup(
+                "<b>"+nama+"</b><br>"+distrik
+            );
+        }
+
+    }).addTo(map);
+
+    map.fitBounds(
+        geoLayer.getBounds()
+    );
+
+})
+
+.catch(error => {
+
+    console.error(error);
+
+    alert(
+      "File gadm41_IDN_3.json tidak ditemukan."
+    );
+
+});
+
+
+// ====================================================
+// LEGENDA
+// ====================================================
+
+const legend = L.control({
+    position:'bottomright'
+});
+
+legend.onAdd = function(){
+
+    const div =
+    L.DomUtil.create('div','legend');
+
+    div.innerHTML = `
+        <h4>Legenda</h4>
+
+        <div>
+            <i style="background:red"></i>
+            Distrik 1
+        </div>
+
+        <div>
+            <i style="background:yellow"></i>
+            Distrik 2
+        </div>
+
+        <div>
+            <i style="background:green"></i>
+            Distrik 3
+        </div>
+
+        <div>
+            <i style="background:blue"></i>
+            Distrik 4
+        </div>
+    `;
+
+    return div;
+};
+
+legend.addTo(map);
+
+</script>
+
+</body>
+</html>
